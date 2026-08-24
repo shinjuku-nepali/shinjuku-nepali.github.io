@@ -409,12 +409,23 @@ const firebaseConfig = {
 // Your deployed Google Apps Script Web App URL (ends in /exec)
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbycpnFrfc3gVi0tZLgYqx9kKf5zwSoaoWqi78V_dVfXV735OWeSxoJb9IVqd-6vFZNXvA/exec";
 
+// Auto-logout after this many minutes of no activity (mouse, keyboard, touch, scroll).
+// Adjust to whatever fits — e.g. 15 for a shared/public computer, 60+ for a personal one.
+const INACTIVITY_LIMIT_MINUTES = 15;
+
 /* ============================================================
    2. INIT
    ============================================================ */
 
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
+
+// SESSION persistence ties the login to this specific browser tab —
+// closing the tab (or the whole browser) clears it automatically,
+// instead of the login surviving indefinitely like Firebase's default.
+auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch((err) => {
+  console.error("Couldn't set session persistence:", err);
+});
 
 const $ = (id) => document.getElementById(id);
 
@@ -473,13 +484,52 @@ auth.onAuthStateChanged(async (user) => {
     $("whoami").textContent = user.email;
     showView("appView");
     await routeByAdminStatus();
+    startInactivityTimer();
   } else {
     showView("loginView");
     $("historyList").innerHTML = "";
     $("formSection").classList.remove("hidden");
     $("adminPanel").classList.add("hidden");
+    stopInactivityTimer();
+    if (loggedOutForInactivity) {
+      showMsg($("loginMsg"), "しばらく操作がなかったため、自動的にログアウトしました。", "error");
+      loggedOutForInactivity = false;
+    }
   }
 });
+
+/* ============================================================
+   AUTO-LOGOUT ON INACTIVITY
+   Resets a timer on any user activity while logged in; if it
+   ever fires, the session is signed out automatically. This is
+   what catches a tab left open and unused for hours/days.
+   ============================================================ */
+
+let inactivityTimer = null;
+let loggedOutForInactivity = false;
+
+const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "touchstart", "scroll", "wheel"];
+
+function resetInactivityTimer() {
+  if (!auth.currentUser) return;
+  clearTimeout(inactivityTimer);
+  inactivityTimer = setTimeout(handleInactivityLogout, INACTIVITY_LIMIT_MINUTES * 60 * 1000);
+}
+
+function startInactivityTimer() {
+  ACTIVITY_EVENTS.forEach((evt) => document.addEventListener(evt, resetInactivityTimer));
+  resetInactivityTimer();
+}
+
+function stopInactivityTimer() {
+  clearTimeout(inactivityTimer);
+  ACTIVITY_EVENTS.forEach((evt) => document.removeEventListener(evt, resetInactivityTimer));
+}
+
+function handleInactivityLogout() {
+  loggedOutForInactivity = true;
+  auth.signOut();
+}
 
 async function routeByAdminStatus() {
   let isAdmin = false;
