@@ -331,16 +331,24 @@
 
         <form id="submitForm">
           <div class="field">
+            <label for="entryAddress">住所</label>
+            <input id="entryAddress" type="text" required />
+          </div>
+          <div class="field">
+            <label for="entryBuilding">建物名・部屋番号</label>
+            <input id="entryBuilding" type="text" />
+          </div>
+          <div class="field">
             <label for="entryName">氏名</label>
             <input id="entryName" type="text" required />
           </div>
           <div class="field">
-            <label for="entryLocation">場所</label>
-            <input id="entryLocation" type="text" required />
+            <label for="entryReporter">報告者</label>
+            <input id="entryReporter" type="text" required />
           </div>
           <div class="field">
-            <label for="entryDetails">詳細</label>
-            <textarea id="entryDetails" required></textarea>
+            <label for="entryRemarks">備考</label>
+            <textarea id="entryRemarks"></textarea>
           </div>
           <button type="submit" class="primary" id="submitBtn">送信</button>
         </form>
@@ -653,9 +661,11 @@ $("submitForm").addEventListener("submit", async (e) => {
       headers: { "Content-Type": "text/plain;charset=utf-8" }, // avoids CORS preflight on Apps Script
       body: JSON.stringify({
         idToken,
+        address: $("entryAddress").value,
+        building: $("entryBuilding").value,
         name: $("entryName").value,
-        location: $("entryLocation").value,
-        details: $("entryDetails").value,
+        reporter: $("entryReporter").value,
+        remarks: $("entryRemarks").value,
       }),
     });
 
@@ -697,8 +707,9 @@ async function loadHistory() {
       .map(
         (e) => `
         <div class="history-item">
-          <div class="field-row"><strong>${escapeHtml(e.name)}</strong> — ${escapeHtml(e.location)}</div>
-          <div class="field-row">${escapeHtml(e.details)}</div>
+          <div class="field-row"><strong>${escapeHtml(e.address)}</strong>${e.building ? " — " + escapeHtml(e.building) : ""}</div>
+          <div class="field-row">氏名: ${escapeHtml(e.name)} ／ 報告者: ${escapeHtml(e.reporter)}</div>
+          ${e.remarks ? `<div class="field-row">備考: ${escapeHtml(e.remarks)}</div>` : ""}
           <div class="when">${escapeHtml(e.when)}</div>
         </div>`
       )
