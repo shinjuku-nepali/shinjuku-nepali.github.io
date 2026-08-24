@@ -164,17 +164,6 @@
     color: var(--ink);
   }
 
-  .history {
-    margin-top: 24px;
-  }
-
-  .history h2 {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: #454a50;
-    margin: 0 0 10px;
-  }
-
   .history-item {
     border-top: 1px solid var(--line);
     padding: 10px 0;
@@ -325,36 +314,42 @@
         <button id="logoutBtn">ログアウト</button>
       </div>
 
-      <!-- Regular user view: submission form + history (hidden entirely for admins) -->
+      <!-- Regular user view: Submit / History tabs (hidden entirely for admins) -->
       <div id="formSection">
-        <div id="submitMsg" class="msg"></div>
+        <div class="admin-tabs">
+          <button type="button" class="tab-btn active" data-tab="submitTab">送信</button>
+          <button type="button" class="tab-btn" data-tab="historyTab">最近の送信内容</button>
+        </div>
 
-        <form id="submitForm">
-          <div class="field">
-            <label for="entryAddress">住所</label>
-            <input id="entryAddress" type="text" required />
-          </div>
-          <div class="field">
-            <label for="entryBuilding">建物名・部屋番号</label>
-            <input id="entryBuilding" type="text" />
-          </div>
-          <div class="field">
-            <label for="entryName">氏名</label>
-            <input id="entryName" type="text" required />
-          </div>
-          <div class="field">
-            <label for="entryReporter">報告者</label>
-            <input id="entryReporter" type="text" required />
-          </div>
-          <div class="field">
-            <label for="entryRemarks">備考</label>
-            <textarea id="entryRemarks"></textarea>
-          </div>
-          <button type="submit" class="primary" id="submitBtn">送信</button>
-        </form>
+        <div id="submitTab" class="admin-tab-content">
+          <div id="submitMsg" class="msg"></div>
 
-        <div class="history">
-          <h2>最近の送信内容</h2>
+          <form id="submitForm">
+            <div class="field">
+              <label for="entryAddress">住所</label>
+              <input id="entryAddress" type="text" required />
+            </div>
+            <div class="field">
+              <label for="entryBuilding">建物名・部屋番号</label>
+              <input id="entryBuilding" type="text" />
+            </div>
+            <div class="field">
+              <label for="entryName">氏名</label>
+              <input id="entryName" type="text" required />
+            </div>
+            <div class="field">
+              <label for="entryReporter">報告者</label>
+              <input id="entryReporter" type="text" required />
+            </div>
+            <div class="field">
+              <label for="entryRemarks">備考</label>
+              <textarea id="entryRemarks"></textarea>
+            </div>
+            <button type="submit" class="primary" id="submitBtn">送信</button>
+          </form>
+        </div>
+
+        <div id="historyTab" class="admin-tab-content hidden">
           <div id="historyList"></div>
         </div>
       </div>
@@ -559,7 +554,6 @@ async function routeByAdminStatus() {
   } else {
     $("formSection").classList.remove("hidden");
     $("adminPanel").classList.add("hidden");
-    loadHistory();
   }
 }
 
@@ -571,6 +565,7 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.classList.add("active");
     $(btn.dataset.tab).classList.remove("hidden");
     if (btn.dataset.tab === "usersTab") loadUsersList();
+    if (btn.dataset.tab === "historyTab") loadHistory();
   });
 });
 
